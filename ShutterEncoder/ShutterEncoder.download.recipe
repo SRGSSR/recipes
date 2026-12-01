@@ -29,7 +29,7 @@
                 <key>result_output_var_name</key>
                 <string>url</string>
                 <key>re_pattern</key>
-                <string>Shutter Encoder .* Mac 64bits.pkg</string>
+                <string>Shutter Encoder [0-9.]+ Apple Silicon\.pkg</string>
                 <key>re_flags</key>
                 <array>
                     <string>IGNORECASE</string>
