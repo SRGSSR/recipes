@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Description</key>
+	<string>Imports GanttProject into Munki from the signed release dmg.
+
+Download comes from com.github.ahousseini-recipes.download.GanttProject, which reads the GitHub releases of bardsoftware/ganttproject, picks the asset for %ARCH% (intel or silicon) and verifies the Developer ID signature of GanttProject.app.
+
+The orchard chain this replaces resolved versions through SourceForge, where the project stopped publishing: its newest macOS asset is ganttproject-3.3.3300 from 2024-01-18, and its filenames lost the -rNNNN form the recipe matched, so it failed with "No matched files". GitHub has 3.4.3400 (2026-11-17) and both architectures.</string>
+	<key>Identifier</key>
+	<string>com.github.srgssr.munki.GanttProject</string>
+	<key>Input</key>
+	<dict>
+		<key>NAME</key>
+		<string>GanttProject</string>
+		<key>ARCH</key>
+		<string>silicon</string>
+		<key>MUNKI_REPO_SUBDIR</key>
+		<string>GanttProject</string>
+		<key>pkginfo</key>
+		<dict>
+			<key>catalogs</key>
+			<array>
+				<string>testing</string>
+			</array>
+			<key>category</key>
+			<string>Office</string>
+			<key>description</key>
+			<string>Free project scheduling and management app for Windows, OSX and Linux.</string>
+			<key>developer</key>
+			<string>BarD Software</string>
+			<key>display_name</key>
+			<string>GanttProject</string>
+			<key>name</key>
+			<string>%NAME%</string>
+			<key>unattended_install</key>
+			<true/>
+		</dict>
+	</dict>
+	<key>MinimumVersion</key>
+	<string>1.0.0</string>
+	<key>ParentRecipe</key>
+	<string>com.github.ahousseini-recipes.download.GanttProject</string>
+	<key>Process</key>
+	<array>
+		<dict>
+			<key>Processor</key>
+			<string>MunkiImporter</string>
+			<key>Arguments</key>
+			<dict>
+				<key>pkg_path</key>
+				<string>%pathname%</string>
+				<key>repo_subdirectory</key>
+				<string>%MUNKI_REPO_SUBDIR%</string>
+			</dict>
+		</dict>
+	</array>
+</dict>
+</plist>
