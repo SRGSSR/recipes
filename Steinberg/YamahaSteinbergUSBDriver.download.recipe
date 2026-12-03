@@ -5,10 +5,13 @@
 	<key>Description</key>
 	<string>Downloads the latest Yamaha Steinberg USB Driver for macOS.
 
-The Steinberg download page lists all driver versions; the newest
-macOS zip is the first match. The installer pkg inside the zip lives
-in a versioned folder with a versioned filename, so FileFinder
-locates it with a glob.</string>
+The Steinberg download page lists all driver versions, and NOT
+newest-first: the legacy driver for macOS 10.13-10.15 is listed above
+the current one, so an unanchored match picks the old version. The
+regex is anchored on the "Apple silicon" block (needs DOTALL) to reach
+the current driver. The installer pkg inside the zip lives in a
+versioned folder with a versioned filename, so FileFinder locates it
+with a glob.</string>
 	<key>Identifier</key>
 	<string>com.github.srgssr.download.YamahaSteinbergUSBDriver</string>
 	<key>Input</key>
@@ -16,7 +19,7 @@ locates it with a glob.</string>
 		<key>NAME</key>
 		<string>YamahaSteinbergUSBDriver</string>
 		<key>DOWNLOAD_PAGE</key>
-		<string>https://o.steinberg.net/en/support/downloads_hardware/yamaha_steinberg_usb_driver.html</string>
+		<string>https://download.steinberg.net/downloads/hardware/yamaha-steinberg-usb-driver.html</string>
 	</dict>
 	<key>MinimumVersion</key>
 	<string>1.0.0</string>
@@ -30,7 +33,11 @@ locates it with a glob.</string>
 				<key>url</key>
 				<string>%DOWNLOAD_PAGE%</string>
 				<key>re_pattern</key>
-				<string>(?P&lt;url&gt;https://download\.steinberg\.net/downloads_hardware/Yamaha_Steinberg_USB_Driver/Mac/(?P&lt;version&gt;[0-9.]+)/YSUSB_V[0-9]+_[Mm]ac\.zip)</string>
+				<string>Apple silicon.*?(?P&lt;url&gt;https://download\.steinberg\.net/downloads_hardware/Yamaha_Steinberg_USB_Driver/Mac/(?P&lt;version&gt;[0-9.]+)/YSUSB_V[0-9]+_[Mm]ac\.zip)</string>
+				<key>re_flags</key>
+				<array>
+					<string>DOTALL</string>
+				</array>
 			</dict>
 		</dict>
 		<dict>
