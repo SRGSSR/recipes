@@ -17,7 +17,7 @@
     <array>
         <dict>
             <key>Arguments</key>
-            <dict>rodecentral_installation_file_mac.zip
+            <dict>
 				<key>filename</key>
 				<string>rodecentral_installation_file_mac.zip</string>
 				<key>url</key>

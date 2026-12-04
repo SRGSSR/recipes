@@ -2,6 +2,20 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>Comment</key>
+    <string>The final PathDeleter must NOT list %RECIPE_CACHE_DIR%/downloads. That is the
+URLDownloader's download_dir, so AutoPkg reports the zip in it as a downloaded item
+of the check phase, and cloud-autopkg-runner (through 0.28.0) stats every such path
+AFTER the full run, in Recipe.run() -> _get_metadata(). The stat in
+file_utils.get_file_size() is unguarded, so deleting the download here makes the
+runner raise FileNotFoundError instead of failing a processor -- which writes no
+report plist, so the recipe reads as "0 failed" in the run summary and is invisible
+to the post-run eviction. MicrosoftTeams hit exactly this via dataJAR's recipe; see
+MicrosoftTeams/MicrosoftTeams.munki.recipe. Deleting the download also threw away
+the download cache on every run, which is what scripts/cleanup_cache.sh in
+AutoPkg-McRunner warns about at the top of the file: a download that is gone but
+still listed in metadata_cache-*.json is re-created as a sparse NUL placeholder,
+not re-downloaded. Derived dirs (unpack/, flat/, payload/) are safe to delete.</string>
     <key>Description</key>
     <string>Downloads the latest version of RØDE Central, unpacks it and imports it into a munki_repo.</string>
     <key>Identifier</key>
@@ -105,7 +119,6 @@
 				<array>
 					<string>%RECIPE_CACHE_DIR%/unpack</string>
                     <string>%RECIPE_CACHE_DIR%/flat</string>
-                    <string>%RECIPE_CACHE_DIR%/downloads</string>
                     <string>%RECIPE_CACHE_DIR%/payload</string>
 				</array>
 			</dict>

@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Comment</key>
+    <string>Fork of com.github.dataJAR-recipes.munki.Microsoft Teams. The ONLY change is
+that the final PathDeleter no longer removes %RECIPE_CACHE_DIR%/DOWNLOAD_XML.
+
+Why: the parent download recipe puts the MAU channel plist (0409TEAMS21-chk.plist)
+in %RECIPE_CACHE_DIR%/DOWNLOAD_XML via a URLDownloader, and EndOfCheckPhase sits
+after it, so AutoPkg reports that plist as a downloaded item of the check phase.
+cloud-autopkg-runner (through 0.28.0, the newest release) then does this in
+Recipe.run():
+
+    output = await self.run_check_phase()
+    if output["downloaded_items"]:
+        report = await self.run_full()
+        if not report["failed_items"]:
+            metadata = await self._get_metadata(output["downloaded_items"])
+
+_get_metadata() stats every path the CHECK phase reported, but it runs AFTER the
+full run -- by which time dataJAR's PathDeleter has deleted DOWNLOAD_XML. The
+stat in file_utils.get_file_size() is unguarded, so the runner raises
+
+    FileNotFoundError: [Errno 2] No such file or directory:
+      '.../Cache/local.munki.MicrosoftTeams/DOWNLOAD_XML/0409TEAMS21-chk.plist'
+
+That is an exception in the runner, not a processor failure, so no report plist is
+written: the recipe showed up as "0 failed" in the Teams summary and was invisible
+to the post-run eviction, and it recurred every night. Upstream has since guarded
+_get_metadata_for_item with try/except OSError, but that fix is unreleased (in main,
+not in 0.28.0). Keeping the file is the fix we control: it is a few KB, it is a real
+recorded download, and scripts/cleanup_cache.sh already excludes DOWNLOAD_XML from
+its derived-artifact sweep for the same reason.
+
+If the plist ever does go missing while the metadata cache still lists it, the
+runner writes a sparse NUL placeholder there and URLDownloader gets a 304 and keeps
+it; PlistReader then fails to parse it. That is a normal processor failure -- it
+writes a report, so post-run eviction clears the cache and the next run re-downloads.
+
+Revisit when a cloud-autopkg-runner release contains the guarded _get_metadata_for_item:
+at that point this fork can go away and the override can point back at dataJAR.</string>
+    <key>Description</key>
+    <string>Downloads the latest version of Microsoft Teams and imports it into Munki.
+
+Set the DERIVE_MIN_OS variable to a non-empty string to set the minimum_os_version via MunkiInstallsItemsCreator. This requires a minimum AutoPkg version of 2.7 please update if you're not already running it.</string>
+    <key>Identifier</key>
+    <string>com.github.srgssr.recipes.munki.MicrosoftTeams</string>
+    <key>Input</key>
+    <dict>
+        <key>DERIVE_MIN_OS</key>
+        <string>YES</string>
+        <key>NAME</key>
+        <string>MicrosoftTeams</string>
+        <key>MUNKI_REPO_SUBDIR</key>
+        <string>apps/%NAME%</string>
+        <key>pkginfo</key>
+        <dict>
+            <key>blocking_applications</key>
+            <array>
+                <string>Microsoft Teams (work or school)</string>
+                <string>Microsoft Teams</string>
+            </array>
+            <key>catalogs</key>
+            <array>
+                <string>testing</string>
+            </array>
+            <key>description</key>
+            <string>Get more done with Microsoft Teams
+
+Your modern workplace at home, in the office, and on the go</string>
+            <key>developer</key>
+            <string>Microsoft Corporation</string>
+            <key>display_name</key>
+            <string>Microsoft Teams</string>
+            <key>name</key>
+            <string>%NAME%</string>
+            <key>unattended_install</key>
+            <false/>
+        </dict>
+    </dict>
+    <key>MinimumVersion</key>
+    <string>2.7</string>
+    <key>ParentRecipe</key>
+    <string>com.github.dataJAR-recipes.download.Microsoft Teams</string>
+    <key>Process</key>
+    <array>
+        <dict>
+            <key>Arguments</key>
+            <dict>
+                <key>destination_path</key>
+                <string>%RECIPE_CACHE_DIR%/unpacked</string>
+                <key>flat_pkg_path</key>
+                <string>%pathname%</string>
+                <key>purge_destination</key>
+                <true/>
+            </dict>
+            <key>Processor</key>
+            <string>FlatPkgUnpacker</string>
+        </dict>
+        <dict>
+            <key>Arguments</key>
+            <dict>
+                <key>destination_path</key>
+                <string>%RECIPE_CACHE_DIR%/Applications</string>
+                <key>pkg_payload_path</key>
+                <string>%RECIPE_CACHE_DIR%/unpacked/MicrosoftTeams_app.pkg/Payload</string>
+                <key>purge_destination</key>
+                <true/>
+            </dict>
+            <key>Processor</key>
+            <string>PkgPayloadUnpacker</string>
+        </dict>
+        <dict>
+            <key>Arguments</key>
+            <dict>
+                <key>derive_minimum_os_version</key>
+                <string>%DERIVE_MIN_OS%</string>
+                <key>faux_root</key>
+                <string>%RECIPE_CACHE_DIR%</string>
+                <key>installs_item_paths</key>
+                <array>
+                    <string>/Applications/Microsoft Teams.app</string>
+                </array>
+            </dict>
+            <key>Processor</key>
+            <string>MunkiInstallsItemsCreator</string>
+        </dict>
+        <dict>
+            <key>Processor</key>
+            <string>MunkiPkginfoMerger</string>
+        </dict>
+        <dict>
+            <key>Arguments</key>
+            <dict>
+                <key>pkg_path</key>
+                <string>%pathname%</string>
+                <key>repo_subdirectory</key>
+                <string>%MUNKI_REPO_SUBDIR%</string>
+            </dict>
+            <key>Processor</key>
+            <string>MunkiImporter</string>
+        </dict>
+        <dict>
+            <key>Arguments</key>
+            <dict>
+                <key>path_list</key>
+                <array>
+                    <string>%RECIPE_CACHE_DIR%/unpacked</string>
+                    <string>%RECIPE_CACHE_DIR%/Applications</string>
+                </array>
+            </dict>
+            <key>Processor</key>
+            <string>PathDeleter</string>
+        </dict>
+    </array>
+</dict>
+</plist>
