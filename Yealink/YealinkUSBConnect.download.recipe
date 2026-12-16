@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Description</key>
+	<string>Downloads the latest Yealink USB Connect for macOS.
+
+The product page links the installers in its static HTML, through
+www.yealink.com/website-service/download/, which redirects to the CDN.
+The file names are typed by hand (the Windows one has a double dash
+before the version), so the regex allows one or more dashes. Yealink
+only ships an Apple silicon build for macOS; the pkg refuses other
+hardware (hostArchitectures="arm64").</string>
+	<key>Identifier</key>
+	<string>ch.srgssr.recipes.download.YealinkUSBConnect</string>
+	<key>Input</key>
+	<dict>
+		<key>NAME</key>
+		<string>YealinkUSBConnect</string>
+		<key>DOWNLOAD_PAGE</key>
+		<string>https://www.yealink.com/en/product-detail/usb-connect-management</string>
+	</dict>
+	<key>MinimumVersion</key>
+	<string>1.0.0</string>
+	<key>Process</key>
+	<array>
+		<dict>
+			<key>Processor</key>
+			<string>URLTextSearcher</string>
+			<key>Arguments</key>
+			<dict>
+				<key>url</key>
+				<string>%DOWNLOAD_PAGE%</string>
+				<key>re_pattern</key>
+				<string>(?P&lt;url&gt;https://www\.yealink\.com/website-service/download/Yealink-USB-Connect\(ARM64\)-+(?P&lt;download_version&gt;[0-9.]+)\.pkg)</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>Processor</key>
+			<string>URLDownloader</string>
+			<key>Arguments</key>
+			<dict>
+				<key>url</key>
+				<string>%url%</string>
+				<key>filename</key>
+				<string>%NAME%-%download_version%.pkg</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>Processor</key>
+			<string>EndOfCheckPhase</string>
+		</dict>
+		<dict>
+			<key>Processor</key>
+			<string>CodeSignatureVerifier</string>
+			<key>Arguments</key>
+			<dict>
+				<key>input_path</key>
+				<string>%pathname%</string>
+				<key>expected_authority_names</key>
+				<array>
+					<string>Developer ID Installer: Yealink Network Technology Co.,Ltd. (LB6734HPWJ)</string>
+					<string>Developer ID Certification Authority</string>
+					<string>Apple Root CA</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+</dict>
+</plist>
